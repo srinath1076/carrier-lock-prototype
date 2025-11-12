@@ -1,0 +1,19 @@
+# Build outputs
+host/*.o
+host/carrier_lockd
+host/carrier_lockctl
+host/simctl
+
+ta/out/
+ta/*.o
+ta/*.elf
+ta/*.ta
+ta/*.sig
+
+# Scripts / temp files
+*.log
+*.tmp
+*.swp
+
+# Generated policy json samples
+allow_*.json
