@@ -68,12 +68,21 @@ static const char *extract_value(const char *key_start, char out[4]) {
     size_t len = (size_t)(quote_close - quote_open);
     if (len == 0 || len > 3)
         return NULL;
-    memset(out, 0, 4);
+
+    char digits[3] = {0};
     for (size_t i = 0; i < len; i++) {
         if (!isdigit((unsigned char)quote_open[i]))
             return NULL;
-        out[i] = quote_open[i];
+        digits[i] = quote_open[i];
     }
+
+    memset(out, '0', 3);
+    if (len == 3) {
+        memcpy(out, digits, 3);
+    } else {
+        memcpy(out + (3 - len), digits, len);
+    }
+    out[3] = '\0';
     return quote_close + 1;
 }
 

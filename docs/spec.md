@@ -27,8 +27,11 @@ A minimal proof-of-concept to demonstrate a headless carrier-lock enforcement fl
 
 ```c
 #define CARRIER_LOCK_UUID \
-    {0x12345678, 0x8765, 0x4321, {0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80}}
+    {0x9a1bc2d3, 0x4e5f, 0x6107, {0x89, 0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67}}
 ```
+
+> Note: Both MCC and MNC must be encoded as 3-digit strings. If your carrier
+> uses a 2-digit MNC, left-pad it with a `0` (e.g., `"010"`).
 
 **Commands**
 
@@ -55,6 +58,7 @@ typedef struct {
 - On `CMD_SET_POLICY` → save whitelist.
 - On `CMD_GET_DECISION` → compare MCC/MNC; return ALLOW or DENY.
 - On `CMD_GET_STATE` → return last decision.
+- Whitelist persists across TA restarts via secure storage.
 
 ## 5. Host Components
 
@@ -67,7 +71,7 @@ typedef struct {
 ```json
 {
   "allowed": [
-    {"mcc": "404", "mnc": "10"},
+    {"mcc": "404", "mnc": "010"},
     {"mcc": "310", "mnc": "260"}
   ]
 }
@@ -80,9 +84,10 @@ typedef struct {
 3. `make -C host`
 4. `./scripts/run_qemu.sh`
 5. Inside QEMU:
-   - `carrier_lockctl set-policy allow_404_10.json`
-   - `simctl 404 10` → `UNLOCKED`
-   - `simctl 310 260` → `LOCKED`
+- `carrier_lockctl set-policy allow_404_10.json`
+- `carrier_lockd &` (daemon must run to observe SIM changes)
+- `simctl 404 010` → `UNLOCKED`
+- `simctl 310 260` → `LOCKED`
 
 ## 8. Logging & Outputs
 

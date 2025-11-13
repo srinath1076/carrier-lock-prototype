@@ -1,5 +1,5 @@
 TA_DEV_KIT_DIR ?= $(HOME)/optee/optee_os/out/export-ta_arm64
-TA_UUID := 12345678-8765-4321-1020-304050607080
+TA_UUID := 9a1bc2d3-4e5f-6107-89ab-cdef01234567
 TA_OUT ?= $(CURDIR)/out
 TA_ELF := $(TA_OUT)/$(TA_UUID).elf
 TA_TA := $(TA_OUT)/$(TA_UUID).ta

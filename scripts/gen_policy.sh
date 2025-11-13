@@ -4,7 +4,7 @@ OUTFILE=${1:-allow_404_10.json}
 cat > "${OUTFILE}" <<JSON
 {
   "allowed": [
-    {"mcc": "404", "mnc": "10"}
+    {"mcc": "404", "mnc": "010"}
   ]
 }
 JSON

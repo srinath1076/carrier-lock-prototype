@@ -3,9 +3,15 @@
 #include <trace.h>
 #include "carrier_lock.h"
 #include "cmd_handlers.h"
+#include "whitelist_store.h"
 
 TEE_Result TA_CreateEntryPoint(void) {
     IMSG("carrier_lock TA create");
+    TEE_Result res = whitelist_store_init();
+    if (res != TEE_SUCCESS) {
+        EMSG("Failed to init whitelist store: 0x%x", res);
+        return res;
+    }
     return TEE_SUCCESS;
 }
 

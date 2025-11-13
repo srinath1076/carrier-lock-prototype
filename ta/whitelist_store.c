@@ -7,6 +7,7 @@
 static carrier_whitelist_t g_policy;
 static bool g_policy_loaded;
 static uint32_t g_last_decision = CARRIER_DECISION_UNKNOWN;
+static const uint8_t WHITELIST_OBJ_ID[] = "carrier_lock_whitelist";
 
 static bool entry_has_valid_digits(const char field[4]) {
     if (!field[0] || !field[1] || !field[2])
@@ -16,6 +17,64 @@ static bool entry_has_valid_digits(const char field[4]) {
             return false;
     }
     return field[3] == '\0';
+}
+
+static TEE_Result persist_policy(const carrier_whitelist_t *policy) {
+    TEE_ObjectHandle handle = TEE_HANDLE_NULL;
+    uint32_t flags = TEE_DATA_FLAG_ACCESS_READ |
+                     TEE_DATA_FLAG_ACCESS_WRITE |
+                     TEE_DATA_FLAG_OVERWRITE;
+
+    TEE_Result res = TEE_CreatePersistentObject(TEE_STORAGE_PRIVATE,
+                                                WHITELIST_OBJ_ID,
+                                                sizeof(WHITELIST_OBJ_ID),
+                                                flags,
+                                                TEE_HANDLE_NULL,
+                                                policy,
+                                                sizeof(*policy),
+                                                &handle);
+    if (res != TEE_SUCCESS) {
+        EMSG("Failed to persist whitelist: 0x%x", res);
+        return res;
+    }
+
+    TEE_CloseObject(handle);
+    return TEE_SUCCESS;
+}
+
+TEE_Result whitelist_store_init(void) {
+    TEE_ObjectHandle handle = TEE_HANDLE_NULL;
+    size_t bytes_read = 0;
+
+    TEE_Result res = TEE_OpenPersistentObject(TEE_STORAGE_PRIVATE,
+                                              WHITELIST_OBJ_ID,
+                                              sizeof(WHITELIST_OBJ_ID),
+                                              TEE_DATA_FLAG_ACCESS_READ,
+                                              &handle);
+    if (res == TEE_ERROR_ITEM_NOT_FOUND) {
+        IMSG("No persisted whitelist found (cold boot).");
+        return TEE_SUCCESS;
+    } else if (res != TEE_SUCCESS) {
+        EMSG("Failed to open whitelist object: 0x%x", res);
+        return res;
+    }
+
+    res = TEE_ReadObjectData(handle, &g_policy, sizeof(g_policy), &bytes_read);
+    TEE_CloseObject(handle);
+    if (res != TEE_SUCCESS || bytes_read != sizeof(g_policy)) {
+        EMSG("Failed to read whitelist object: 0x%x (bytes=%zu)", res, bytes_read);
+        return res != TEE_SUCCESS ? res : TEE_ERROR_GENERIC;
+    }
+
+    if (g_policy.count > 8) {
+        EMSG("Persisted whitelist corrupt (count=%u)", g_policy.count);
+        TEE_MemFill(&g_policy, 0, sizeof(g_policy));
+        return TEE_ERROR_CORRUPT_OBJECT;
+    }
+
+    g_policy_loaded = true;
+    IMSG("whitelist restored with %u entries", g_policy.count);
+    return TEE_SUCCESS;
 }
 
 TEE_Result whitelist_store_set(const void *buf, size_t len) {
@@ -38,6 +97,10 @@ TEE_Result whitelist_store_set(const void *buf, size_t len) {
             return TEE_ERROR_BAD_PARAMETERS;
         }
     }
+
+    TEE_Result res = persist_policy(&tmp);
+    if (res != TEE_SUCCESS)
+        return res;
 
     TEE_MemMove(&g_policy, &tmp, sizeof(g_policy));
     g_policy_loaded = true;

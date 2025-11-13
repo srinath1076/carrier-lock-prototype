@@ -20,10 +20,11 @@ Quick start
    ```bash
    carrier_lockctl set-policy allow_404_10.json
    carrier_lockd &
-   simctl 404 10   # expect UNLOCKED
+   simctl 404 010  # expect UNLOCKED
    simctl 310 260  # expect LOCKED
    carrier_lockctl status
    ```
+   MCC/MNC values must always be 3-digit strings; pad with a leading zero when needed (`010`).
 
 Artifacts
 ---------
@@ -31,4 +32,4 @@ Artifacts
 - Host daemon (`carrier_lockd`) monitors `/tmp/sim_event.txt` and writes results to `/tmp/carrier_state.txt`.
 - `carrier_lockctl` parses JSON whitelist policies and queries TA state.
 - `simctl` is the SIM/eSIM change generator feeding the daemon.
-- The Trusted Application stores the whitelist securely and answers allow/deny commands.
+- The Trusted Application stores the whitelist securely (persisted across reboots) and answers allow/deny commands.
